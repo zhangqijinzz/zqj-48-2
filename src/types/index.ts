@@ -58,3 +58,26 @@ export interface ElementTemplate {
   icon: string;
   variants: Omit<CanvasElement, 'id' | 'zIndex' | 'x' | 'y'>[];
 }
+
+export const PROJECT_VERSION = 1;
+
+export interface ProjectData {
+  elements: CanvasElement[];
+  selectedElementId: string | null;
+  currentThemeId: ThemeId;
+  colorPalette: ColorPalette;
+  canvasBackground: string;
+  canvasWidth: number;
+  canvasHeight: number;
+  nextZIndex: number;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  version: number;
+  data: ProjectData;
+  createdAt: number;
+  updatedAt: number;
+  thumbnail?: string;
+}

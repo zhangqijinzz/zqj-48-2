@@ -1,6 +1,10 @@
-import { useState } from 'react';
-import { BookOpen, Undo2, Redo2, ZoomIn, ZoomOut, Maximize2, Sparkles, Grid3X3 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BookOpen, Undo2, Redo2, ZoomIn, ZoomOut, Maximize2, Sparkles, Grid3X3, Save, FolderOpen } from 'lucide-react';
 import { useCanvasStore } from '@/store/canvasStore';
+import { projectStorage } from '@/lib/projectStorage';
+import SaveProjectModal from './SaveProjectModal';
+import ProjectListModal from './ProjectListModal';
+import type { Project } from '@/types';
 
 const sizePresets = [
   { name: 'A4竖版', width: 800, height: 1131 },
@@ -12,9 +16,35 @@ const sizePresets = [
 ];
 
 export default function Header() {
-  const { canvasWidth, canvasHeight, setCanvasSize, clearCanvas, currentTheme } = useCanvasStore();
+  const { canvasWidth, canvasHeight, setCanvasSize, clearCanvas, currentTheme, currentProjectId, setCurrentProjectId } = useCanvasStore();
   const [showSizeModal, setShowSizeModal] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showProjectList, setShowProjectList] = useState(false);
+  const [currentProjectName, setCurrentProjectName] = useState('');
+
+  useEffect(() => {
+    if (currentProjectId) {
+      const project = projectStorage.getProjectById(currentProjectId);
+      setCurrentProjectName(project?.name || '');
+    } else {
+      setCurrentProjectName('');
+    }
+  }, [currentProjectId]);
+
+  const handleSaved = (project: Project) => {
+    setCurrentProjectId(project.id);
+    setCurrentProjectName(project.name);
+  };
+
+  const handleLoadProject = (project: Project) => {
+    setCurrentProjectName(project.name);
+  };
+
+  const handleNewProject = () => {
+    setCurrentProjectId(null);
+    setCurrentProjectName('');
+  };
 
   return (
     <>
@@ -24,9 +54,25 @@ export default function Header() {
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold text-gray-800">手账排版实验室</h1>
+            <h1 className="text-base font-bold text-gray-800">
+              {currentProjectName || '手账排版实验室'}
+            </h1>
             <p className="text-[10px] text-gray-500">
-              当前主题: <span className="font-medium" style={{ color: currentTheme.primaryColor }}>{currentTheme.name}</span>
+              {currentProjectId ? (
+                <>
+                  项目 ·{' '}
+                  <span className="font-medium" style={{ color: currentTheme.primaryColor }}>
+                    {currentTheme.name}
+                  </span>
+                </>
+              ) : (
+                <>
+                  当前主题:{' '}
+                  <span className="font-medium" style={{ color: currentTheme.primaryColor }}>
+                    {currentTheme.name}
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -78,6 +124,24 @@ export default function Header() {
           >
             <Grid3X3 className="h-3.5 w-3.5" />
             {canvasWidth} × {canvasHeight}
+          </button>
+
+          <button
+            onClick={() => setShowProjectList(true)}
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-medium text-gray-600 transition-colors hover:border-purple-200 hover:bg-purple-50 hover:text-purple-600"
+            title="打开项目"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            打开
+          </button>
+
+          <button
+            onClick={() => setShowSaveModal(true)}
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-medium text-gray-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+            title="保存项目"
+          >
+            <Save className="h-3.5 w-3.5" />
+            保存
           </button>
 
           <button
@@ -195,6 +259,8 @@ export default function Header() {
                 onClick={() => {
                   clearCanvas();
                   setShowClearModal(false);
+                  setCurrentProjectId(null);
+                  setCurrentProjectName('');
                 }}
                 className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-red-500/25 transition-all hover:bg-red-600 hover:shadow-red-500/35 active:scale-[0.98]"
               >
@@ -204,6 +270,19 @@ export default function Header() {
           </div>
         </div>
       )}
+
+      <SaveProjectModal
+        isOpen={showSaveModal}
+        onClose={() => setShowSaveModal(false)}
+        onSaved={handleSaved}
+      />
+
+      <ProjectListModal
+        isOpen={showProjectList}
+        onClose={() => setShowProjectList(false)}
+        onLoad={handleLoadProject}
+        onNewProject={handleNewProject}
+      />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CanvasElement, Theme, ColorPalette, ThemeId } from '@/types';
+import type { CanvasElement, Theme, ColorPalette, ThemeId, ProjectData } from '@/types';
 import { themes } from '@/data/themes';
 import { generateColorPalette } from '@/lib/colorUtils';
 
@@ -13,6 +13,7 @@ interface CanvasState {
   canvasWidth: number;
   canvasHeight: number;
   nextZIndex: number;
+  currentProjectId: string | null;
 
   addElement: (element: Omit<CanvasElement, 'id' | 'zIndex'>) => void;
   updateElement: (id: string, updates: Partial<CanvasElement>) => void;
@@ -29,21 +30,31 @@ interface CanvasState {
   setPrimaryColor: (color: string) => void;
   setCanvasBackground: (color: string) => void;
   setCanvasSize: (width: number, height: number) => void;
+
+  serializeProjectData: () => ProjectData;
+  loadProjectData: (data: ProjectData, projectId: string) => void;
+  resetToDefault: () => void;
+  setCurrentProjectId: (id: string | null) => void;
 }
 
 let elementIdCounter = 0;
 const generateId = () => `elem_${Date.now()}_${elementIdCounter++}`;
 
-export const useCanvasStore = create<CanvasState>((set, get) => ({
+const getDefaultState = () => ({
   elements: [],
   selectedElementId: null,
   currentTheme: themes.retro,
-  currentThemeId: 'retro',
+  currentThemeId: 'retro' as ThemeId,
   colorPalette: generateColorPalette(themes.retro.primaryColor),
   canvasBackground: themes.retro.backgroundColor,
   canvasWidth: 800,
   canvasHeight: 1000,
   nextZIndex: 1,
+  currentProjectId: null,
+});
+
+export const useCanvasStore = create<CanvasState>((set, get) => ({
+  ...getDefaultState(),
 
   addElement: (elementData) => {
     const state = get();
@@ -160,5 +171,43 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   setCanvasSize: (width, height) => {
     set({ canvasWidth: width, canvasHeight: height });
+  },
+
+  serializeProjectData: () => {
+    const state = get();
+    return {
+      elements: JSON.parse(JSON.stringify(state.elements)),
+      selectedElementId: state.selectedElementId,
+      currentThemeId: state.currentThemeId,
+      colorPalette: { ...state.colorPalette },
+      canvasBackground: state.canvasBackground,
+      canvasWidth: state.canvasWidth,
+      canvasHeight: state.canvasHeight,
+      nextZIndex: state.nextZIndex,
+    };
+  },
+
+  loadProjectData: (data: ProjectData, projectId: string) => {
+    const theme = themes[data.currentThemeId] || themes.retro;
+    set({
+      elements: JSON.parse(JSON.stringify(data.elements)),
+      selectedElementId: data.selectedElementId,
+      currentTheme: theme,
+      currentThemeId: data.currentThemeId,
+      colorPalette: { ...data.colorPalette },
+      canvasBackground: data.canvasBackground,
+      canvasWidth: data.canvasWidth,
+      canvasHeight: data.canvasHeight,
+      nextZIndex: data.nextZIndex,
+      currentProjectId: projectId,
+    });
+  },
+
+  resetToDefault: () => {
+    set(getDefaultState());
+  },
+
+  setCurrentProjectId: (id: string | null) => {
+    set({ currentProjectId: id });
   },
 }));
